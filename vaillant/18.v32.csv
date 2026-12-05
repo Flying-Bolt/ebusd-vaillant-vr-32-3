@@ -1,0 +1,45 @@
+type,circuit,level,name,comment,qq,zz,pbsb,id,*name,part,type,divisor/values,unit,comment
+# 18.v32.csv -- Vaillant-Gastherme hinter dem Buskoppler VR 32/3, Busadresse 18
+#
+# WARUM ES DIESE DATEI GIBT
+# Der ebusd-Scan erkennt das Geraet als "MF=Vaillant;ID=V32;SW=0121;HW=9802", findet aber
+# keine passende Konfigurationsdatei: https://ebus.github.io/de/vaillant/18.v32.csv liefert
+# HTTP 404. Die Adresse 18 bleibt damit ohne jeden Datenpunkt -- das Geraet ist am Bus
+# sichtbar, aber stumm.
+#
+# HERKUNFT DER REGISTER
+# Die Gastherme antwortet auf die Registerabfragen der BAI-Reihe (B509 0D <reg>).
+# Registernummern und Datentypen stammen aus bai.0010006341.inc der offiziellen
+# ebusd-Konfiguration (https://github.com/john30/ebusd-configuration).
+# Jedes Register unten wurde einzeln gegen Adresse 18 geprueft und lieferte einen
+# plausiblen Wert. Register, die zwar antworten, aber Unsinn liefern (Aussenfuehler
+# -60,44 Grad, Startzaehler 0), sind bewusst NICHT aufgenommen.
+#
+# ZWEI FALLEN, die Zeit kosten koennen
+#  1. VAILLANT-KODIERUNG: Statusregister melden nicht 0/1. Flame und Gasvalve nutzen
+#     240=aus und 15=ein, CirPump nutzt 0=aus und 100=ein (dieselbe Liste wie
+#     08.hmu.HW5103.csv fuer StatusCirPump). Steht in der Werteliste faelschlich
+#     "1=on", bleibt der gemeldete Wert UNUEBERSETZT und landet als rohe Zahl in der
+#     Hausautomatisierung -- bei einem als boolean deklarierten Datenpunkt faellt das
+#     erst auf, wenn dort ploetzlich 100 steht.
+#  2. SPALTE zz: Hier ist sie ausdruecklich auf "18" gesetzt. Die offiziellen Dateien
+#     lassen sie leer und ebusd leitet die Adresse aus dem Dateinamen ab -- das gilt
+#     aber nur, solange auch circuit leer bleibt. Sobald circuit gesetzt ist (hier
+#     "v32", damit die Datei mit "ebusd --checkconfig" pruefbar ist), MUSS zz gesetzt
+#     werden, sonst meldet jeder Lesevorgang "ERR: invalid address".
+#
+# EINSCHRAENKUNG: Das Geraet antwortet unzuverlaessig. In Messreihen kamen etwa
+# 85 Prozent der Abfragen durch, der Rest laeuft in "read timeout". Das ist normal fuer
+# dieses Geraet und kein Fehler dieser Datei -- Anzeigen muessen einen fehlenden Wert
+# aushalten. Siehe BEFUNDE.md.
+#
+# HINWEIS ZUM KOMMENTIEREN: Komma und Semikolon sind Feldtrenner. Ein Kommentar mit
+# Satzzeichen INNERHALB einer Datenzeile zerreisst die Zeile. "ebusd --checkconfig"
+# faengt das ab, bevor der laufende Dienst etwas davon merkt.
+#
+r,v32,,Flame,Flammensignal,,18,B509,0D0500,value,,UCH,240=off;15=on,,Flammensignal des Brenners - brennt er wirklich
+r,v32,,Gasvalve,Gasventil,,18,B509,0DBB00,value,,UCH,240=off;15=on,,d.30 Ansteuersignal des Gasventils
+r,v32,,ModulationTempDesired,Modulationssollwert,,18,B509,0D2E00,value,,SIN,10,%,Modulationssollwert des Brenners
+r,v32,,FlameSensingASIC,Flammenwaechter,,18,B509,0D2F00,value,,UIN,,,Ioni/ADC-Wert des Flammenwaechters
+r,v32,,TargetFanSpeedOutput,Luefter Solldrehzahl,,18,B509,0D9F00,value,,UIN,,1/min,Solldrehzahl des Luefters
+r,v32,,CirPump,Zirkulationspumpe,,18,B509,0D7B00,value,,UCH,0=off;100=on,,d.13 Zirkulationspumpe - 100 bedeutet EIN
